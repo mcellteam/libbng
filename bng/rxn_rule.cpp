@@ -2211,20 +2211,15 @@ bool RxnRule::update_variable_rxn_rate(const double current_time, const RxnClass
     return false;
   }
 
-  // find which time to use - the highest but still smaller than the following one
+  // find which time to use - the highest that is not after current_time,
+  // the last entry when current_time is past all of them
   size_t current_index = next_variable_rate_index;
-  while (current_index < base_variable_rates.size() &&
+  while (current_index + 1 < base_variable_rates.size() &&
           (current_time > base_variable_rates[current_index + 1].time ||
            cmp_eq(current_time, base_variable_rates[current_index + 1].time)
         )
   ) {
     current_index++;
-  }
-
-  // should we use the last entry?
-  if (current_index == base_variable_rates.size() &&
-      next_variable_rate_index == current_index - 1) {
-    current_index = next_variable_rate_index;
   }
 
   // current_time >= time for next change
@@ -2240,6 +2235,23 @@ bool RxnRule::update_variable_rxn_rate(const double current_time, const RxnClass
   }
 
   return true;
+}
+
+
+void RxnRule::restore_variable_rate_state(const uint next_index, const double rate_constant) {
+  assert(!base_variable_rates.empty());
+  assert(next_index <= base_variable_rates.size());
+
+  next_variable_rate_index = next_index;
+  if (base_rate_constant == rate_constant) {
+    return;
+  }
+  base_rate_constant = rate_constant;
+
+  // as in update_rxn_rate, classes that already use this rule compute their rates again
+  for (RxnClass* user: rxn_classes_where_used) {
+    user->init_rxn_pathways_and_rates(true);
+  }
 }
 
 

@@ -507,6 +507,16 @@ public:
     }
   }
 
+  // the position in base_variable_rates of the next rate change,
+  // saved with base_rate_constant in MCell's checkpoints
+  uint get_next_variable_rate_index() const {
+    return next_variable_rate_index;
+  }
+
+  // sets the position and the rate in force that a checkpoint saved,
+  // next_index may be base_variable_rates.size() when all changes were applied
+  void restore_variable_rate_state(const uint next_index, const double rate_constant);
+
   // manual update of rxn rate, does nothing if the new rate is the same as existing
   // returns true if the rate was updated
   bool update_rxn_rate(const double new_rate);

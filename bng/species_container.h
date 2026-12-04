@@ -188,6 +188,20 @@ public:
     return species.size();
   }
 
+  // the ID the next new species gets; IDs of removed species aren't reused
+  species_id_t get_next_species_id() const {
+    return next_species_id;
+  }
+
+  // used when a checkpoint is resumed, so that species get the IDs they had in
+  // the run that saved it; id must not be lower than the current next ID, the
+  // IDs skipped stay unused, as IDs of removed species do
+  void set_next_species_id(const species_id_t id) {
+    release_assert(id >= next_species_id && "Species IDs must not be reused");
+    species_id_to_index_mapping.resize(id, SPECIES_ID_INVALID);
+    next_species_id = id;
+  }
+
   const SpeciesVector& get_species_vector() const {
     return species;
   }
