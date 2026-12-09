@@ -2211,18 +2211,8 @@ bool RxnRule::update_variable_rxn_rate(const double current_time, const RxnClass
     return false;
   }
 
-  // find which time to use - the highest that is not after current_time,
-  // the last entry when current_time is past all of them
-  size_t current_index = next_variable_rate_index;
-  while (current_index + 1 < base_variable_rates.size() &&
-          (current_time > base_variable_rates[current_index + 1].time ||
-           cmp_eq(current_time, base_variable_rates[current_index + 1].time)
-        )
-  ) {
-    current_index++;
-  }
-
   // current_time >= time for next change
+  const size_t current_index = get_variable_rate_index_in_force(next_variable_rate_index, current_time);
   base_rate_constant = base_variable_rates[current_index].rate_constant;
   next_variable_rate_index = current_index + 1;
 
@@ -2235,6 +2225,37 @@ bool RxnRule::update_variable_rxn_rate(const double current_time, const RxnClass
   }
 
   return true;
+}
+
+
+// which time to use - the highest that is not after current_time, the last entry
+// when current_time is past all of them; the entry 'from' must not be after it
+size_t RxnRule::get_variable_rate_index_in_force(const size_t from, const double current_time) const {
+  size_t current_index = from;
+  while (current_index + 1 < base_variable_rates.size() &&
+          (current_time > base_variable_rates[current_index + 1].time ||
+           cmp_eq(current_time, base_variable_rates[current_index + 1].time)
+        )
+  ) {
+    current_index++;
+  }
+  return current_index;
+}
+
+
+double RxnRule::replace_variable_rates(const small_vector<RxnRateInfo>& new_rates, const double current_time) {
+  base_variable_rates = new_rates;
+  next_variable_rate_index = 0;
+
+  // no entry in force yet, as in update_variable_rxn_rate
+  if (base_variable_rates.empty() ||
+      (base_variable_rates[0].time > current_time && !cmp_eq(base_variable_rates[0].time, current_time))) {
+    return base_rate_constant;
+  }
+
+  const size_t current_index = get_variable_rate_index_in_force(0, current_time);
+  next_variable_rate_index = current_index + 1;
+  return base_variable_rates[current_index].rate_constant;
 }
 
 

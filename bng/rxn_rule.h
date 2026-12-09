@@ -498,6 +498,8 @@ public:
   // requester is the rxn class that requested this update
   bool update_variable_rxn_rate(const double current_time, const RxnClass* requester);
 
+  size_t get_variable_rate_index_in_force(const size_t from, const double current_time) const;
+
   double get_next_time_of_rxn_rate_update() const {
     if (may_update_rxn_rate()) {
       return base_variable_rates[next_variable_rate_index].time;
@@ -516,6 +518,13 @@ public:
   // sets the position and the rate in force that a checkpoint saved,
   // next_index may be base_variable_rates.size() when all changes were applied
   void restore_variable_rate_state(const uint next_index, const double rate_constant);
+
+  // for a model resumed from a checkpoint that gives this rule another table of
+  // variable rates, or an empty one for a fixed rate: sets the table and its
+  // position, the first entry after current_time, as update_variable_rxn_rate
+  // finds it; returns the rate in force at current_time, or the current rate when
+  // no entry is in force yet, for the caller to set with update_rxn_rate
+  double replace_variable_rates(const small_vector<RxnRateInfo>& new_rates, const double current_time);
 
   // manual update of rxn rate, does nothing if the new rate is the same as existing
   // returns true if the rate was updated
